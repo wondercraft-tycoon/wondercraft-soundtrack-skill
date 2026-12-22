@@ -1,6 +1,7 @@
 {
-  "name": "@wondercraft/soundtrack-skill",
-  "version": "0.1.0",
+  "name": "wondercraft-soundtrack-skill",
+  "version": "0.1.1",
+  "private": true,
   "description": "Zero-dependency offline soundtrack cue-sheet, W3C pronunciation lexicon, caption, and Wondercraft MCP audio adapter for Remotion and HyperFrames video compositions.",
   "type": "module",
   "license": "MIT",
@@ -10,7 +11,7 @@
     "wondercraft-soundtrack": "./bin/wondercraft-soundtrack.mjs"
   },
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./skills/wondercraft-soundtrack/scripts/index.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

@@ -10,7 +10,7 @@ import {
   parseComposition,
   buildSoundtrackBundle,
   WONDERCRAFT_MCP_URL,
-} from "../src/index.mjs";
+} from "../skills/wondercraft-soundtrack/scripts/index.mjs";
 
 const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(new URL("..", import.meta.url).pathname);
@@ -178,4 +178,20 @@ test("sanitizes malicious composition_id payloads in Remotion and HyperFrames ou
   const hfHeaderLine = hfBundle.integrationCode.content.split("\n")[0];
   assert.equal((hfHeaderLine.match(/-->/g) || []).length, 1);
   assert.doesNotMatch(hfBundle.integrationCode.content, /alert\(1\)/);
+});
+
+test("installed skill folder runs on its own, without the rest of the repo or npm", async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "wc-skill-only-"));
+  const installed = path.join(tmpDir, ".claude/skills/wondercraft-soundtrack");
+  await fs.cp(path.join(ROOT, "skills/wondercraft-soundtrack"), installed, { recursive: true });
+  await fs.copyFile(path.join(ROOT, "examples/remotion-product-launch/ProductLaunch.tsx"), path.join(tmpDir, "ProductLaunch.tsx"));
+
+  const skillMd = await fs.readFile(path.join(installed, "SKILL.md"), "utf8");
+  const command = skillMd.match(/^node (\.claude\/skills\/\S+) analyze/m);
+  assert.ok(command, "SKILL.md must give a runnable path inside the installed skill");
+  assert.doesNotMatch(skillMd, /npx --no-install wondercraft-soundtrack|@wondercraft\//);
+
+  await execFileAsync(process.execPath, [command[1], "analyze", "./ProductLaunch.tsx", "--out", "./soundtrack"], { cwd: tmpDir });
+  assert.equal((await fs.readdir(path.join(tmpDir, "soundtrack"))).length, 6);
+  await fs.rm(tmpDir, { recursive: true, force: true });
 });
