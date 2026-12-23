@@ -1,0 +1,15 @@
+{
+  "format": "hyperframes",
+  "fps": 30,
+  "durationInFrames": "12s",
+  "audioDir": "audio",
+  "scenes": [
+    { "id": "hook", "from": "0s", "duration": "3.5s", "delay": "0.2s", "file": "voice-hook.wav", "voice": "Still cutting product demos by hand?" },
+    { "id": "proof", "from": "3.5s", "duration": "4.5s", "delay": "0.2s", "file": "voice-proof.wav", "voice": "Cutroom turns one recording into a finished demo." },
+    { "id": "cta", "from": "8s", "duration": "4s", "delay": "0.3s", "file": "voice-cta.wav", "voice": "Make your first one today." }
+  ],
+  "effects": [
+    { "file": "click.wav", "at": "3.5s", "volume": 0.3, "describe": "one soft interface click" }
+  ],
+  "music": { "file": "music.wav", "volume": 0.5, "underVoice": 0.15, "describe": "light, upbeat track, no vocals, 15 seconds" }
+}

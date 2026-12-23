@@ -1,8 +1,8 @@
 {
   "name": "wondercraft-soundtrack-skill",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
-  "description": "Zero-dependency offline soundtrack cue-sheet, W3C pronunciation lexicon, caption, and Wondercraft MCP audio adapter for Remotion and HyperFrames video compositions.",
+  "description": "Agent skill that checks a voiceover fits a Remotion or HyperFrames video, then writes the audio code, music that drops under the voice, and captions. No dependencies, works offline.",
   "type": "module",
   "license": "MIT",
   "author": "Wondercraft Developer Relations",
@@ -10,24 +10,21 @@
   "bin": {
     "wondercraft-soundtrack": "./bin/wondercraft-soundtrack.mjs"
   },
-  "exports": {
-    ".": "./skills/wondercraft-soundtrack/scripts/index.mjs"
-  },
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18.3.0"
   },
   "keywords": [
     "remotion",
     "hyperframes",
-    "mcp",
     "agent-skills",
-    "sound-design",
+    "mcp",
     "voiceover",
-    "pronunciation-lexicon",
-    "wondercraft",
-    "video-automation"
+    "captions",
+    "sound-effects",
+    "music",
+    "wondercraft"
   ]
 }

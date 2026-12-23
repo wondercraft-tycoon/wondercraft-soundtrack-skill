@@ -1,119 +1,71 @@
 #!/usr/bin/env node
-/**
- * wondercraft-soundtrack — Zero-dependency offline soundtrack cue-sheet & Wondercraft MCP adapter
- * for Remotion and HyperFrames compositions.
- *
- * Strictly offline: zero network calls, zero telemetry, zero API keys required for `analyze`.
- */
-
-import fs from "node:fs/promises";
+// Checks that a soundtrack fits a Remotion or HyperFrames video, then writes the code and captions for it.
+// Works on local files only: no network, no other programs, no API keys.
 import path from "node:path";
 import process from "node:process";
-import { parseComposition, buildSoundtrackBundle, WONDERCRAFT_MCP_URL } from "./index.mjs";
+import { parseArgs } from "node:util";
+import { BuildError, buildFiles, writeFiles } from "./build.mjs";
+import { checkPlan, formatReport } from "./check.mjs";
+import { loadPlan, PlanError } from "./plan.mjs";
 
-function printHelp() {
-  console.log(`wondercraft-soundtrack-skill (v0.1.1)
-Offline soundtrack cue-sheet, W3C pronunciation lexicon, captions, and Wondercraft MCP adapter
-for Remotion (.tsx/.jsx) and HyperFrames (.html) compositions.
+const HELP = `wondercraft-soundtrack 0.2.0
 
-Usage:
-  wondercraft-soundtrack analyze <composition-file> [--out <dir>] [--fps <num>] [--framework remotion|hyperframes] [--json]
-  wondercraft-soundtrack --help
+  check <soundtrack.json> [--json]
+      Measure the audio files and report anything that is cut off or overlaps.
+  build <soundtrack.json> --out <dir> [--force] [--json]
+      Run check, then write the mount code and captions.
+      --force replaces files this tool did not make.
 
-Options:
-  --out <dir>         Write sound-cue-sheet.json, pronunciation.pls, captions.srt/vtt,
-                      SoundtrackTrack.tsx (or soundtrack-snippet.html), and mcp-render-plan.json
-  --fps <num>         Override frame rate (default: auto-detected or 30)
-  --framework <name>  Force parser: remotion or hyperframes
-  --json              Print cue-sheet JSON summary to stdout
-  --help              Show this help text
+Exit codes: 0 no errors, 1 errors in the soundtrack or build, 2 bad plan or wrong command.`;
 
-Connect Wondercraft MCP to render music, SFX, and video B-roll:
-  claude mcp add --transport http wondercraft ${WONDERCRAFT_MCP_URL}
-`);
+function usage(message) {
+  console.error(`${message}\n\n${HELP}`);
+  return 2;
 }
 
-function parseArgs(argv) {
-  const args = { command: null, input: null, out: null, fps: null, framework: null, json: false, help: false };
-  const positional = [];
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i];
-    if (a === "--help" || a === "-h") {
-      args.help = true;
-    } else if (a === "--json") {
-      args.json = true;
-    } else if (a === "--out" && argv[i + 1]) {
-      args.out = argv[++i];
-    } else if (a === "--fps" && argv[i + 1]) {
-      args.fps = Number(argv[++i]);
-    } else if (a === "--framework" && argv[i + 1]) {
-      args.framework = argv[++i];
-    } else if (!a.startsWith("-")) {
-      positional.push(a);
+function main(argv) {
+  let args;
+  try {
+    args = parseArgs({ args: argv, allowPositionals: true, options: { out: { type: "string" }, force: { type: "boolean" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  } catch (err) {
+    return usage(err.message);
+  }
+  const { values, positionals: [command, planPath, ...extra] } = args;
+  if (values.help) {
+    console.log(HELP);
+    return 0;
+  }
+  if (command !== "check" && command !== "build") return usage(command ? `Unknown command: ${command}` : "Say check or build.");
+  if (!planPath || extra.length) return usage(`Give one plan file, for example: ${command} soundtrack.json`);
+  if (command === "build" && !values.out) return usage("build needs --out <dir>.");
+  if (command === "check" && (values.out || values.force)) return usage("--out and --force only work with build.");
+
+  let report = null;
+  const finish = (code, text, extraJson = {}) => {
+    if (values.json) console.log(JSON.stringify({ ...report, ...extraJson }, null, 2));
+    else if (code) console.error(text);
+    else console.log(text);
+    return code;
+  };
+  try {
+    const plan = loadPlan(planPath);
+    report = checkPlan(plan);
+    if (!values.json) console.log(formatReport(report));
+    if (command === "check") {
+      if (values.json) finish(0);
+      return report.errors ? 1 : 0;
     }
-  }
-  if (positional.length >= 1) {
-    if (positional[0] === "analyze") {
-      args.command = "analyze";
-      args.input = positional[1] || null;
-    } else {
-      args.command = "analyze";
-      args.input = positional[0];
-    }
-  }
-  return args;
-}
-
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help || !args.input) {
-    printHelp();
-    process.exit(args.help ? 0 : 1);
-  }
-
-  const inputPath = path.resolve(args.input);
-  const sourceText = await fs.readFile(inputPath, "utf8");
-  const composition = parseComposition(sourceText, inputPath, {
-    fps: args.fps || undefined,
-    framework: args.framework || undefined,
-  });
-  const bundle = buildSoundtrackBundle(composition);
-
-  if (args.out) {
-    const outDir = path.resolve(args.out);
-    await fs.mkdir(outDir, { recursive: true });
-    await Promise.all([
-      fs.writeFile(path.join(outDir, "sound-cue-sheet.json"), `${JSON.stringify(bundle.cueSheet, null, 2)}\n`, "utf8"),
-      fs.writeFile(path.join(outDir, "pronunciation.pls"), bundle.plsXml, "utf8"),
-      fs.writeFile(path.join(outDir, "captions.srt"), bundle.captions.srt, "utf8"),
-      fs.writeFile(path.join(outDir, "captions.vtt"), bundle.captions.vtt, "utf8"),
-      fs.writeFile(path.join(outDir, bundle.integrationCode.filename), bundle.integrationCode.content, "utf8"),
-      fs.writeFile(path.join(outDir, "mcp-render-plan.json"), `${JSON.stringify(bundle.mcpRenderPlan, null, 2)}\n`, "utf8"),
-    ]);
-  }
-
-  if (args.json) {
-    console.log(JSON.stringify(bundle.cueSheet, null, 2));
-    return;
-  }
-
-  console.log(`Wondercraft Soundtrack Analysis — ${composition.composition_id} (${composition.framework})`);
-  console.log(`  Canvas: ${composition.width}x${composition.height} (${composition.aspect_ratio}) @ ${composition.fps} fps · ${composition.total_duration_sec}s`);
-  console.log(`  Scenes: ${composition.scenes.length} · Voiceover tracks: ${bundle.cueSheet.voiceover_tracks.length} · SFX cues: ${bundle.cueSheet.sfx_cues.length} · Pronunciation terms: ${bundle.pronunciationEntries.length}`);
-  if (bundle.cueSheet.pacing_warnings.length > 0) {
-    console.log(`  Pacing warnings (${bundle.cueSheet.pacing_warnings.length}):`);
-    for (const w of bundle.cueSheet.pacing_warnings) {
-      console.log(`    - [${w.scene_id}] ${w.message}`);
-    }
-  } else {
-    console.log("  Pacing check: PASS (all scenes <= 2.6 words/sec)");
-  }
-  if (args.out) {
-    console.log(`  Wrote 6 files to ${path.resolve(args.out)}/ (sound-cue-sheet.json, pronunciation.pls, captions.srt, captions.vtt, ${bundle.integrationCode.filename}, mcp-render-plan.json)`);
+    if (report.errors) return finish(1, "\nNothing was built. Fix the errors above first.", { built: [] });
+    if (report.missing.length) return finish(1, `\nERROR  Nothing was built. Missing in ${plan.audioDir}: ${report.missing.map((m) => m.file).join(", ")}.`, { built: [], buildError: "missing audio files" });
+    const files = buildFiles(plan, report);
+    writeFiles(files, path.resolve(values.out), values.force);
+    const built = Object.keys(files).map((name) => path.join(values.out, name));
+    return finish(0, `\nWrote:\n${built.map((f) => `  ${f}`).join("\n")}${files["captions.srt"] ? "" : "\nNo captions: the plan has no voice text."}`, { built });
+  } catch (err) {
+    if (err instanceof PlanError) return finish(2, `The plan needs fixing:\n${err.problems.map((p) => `  ${p}`).join("\n")}`, { status: "bad-plan", planErrors: err.problems });
+    if (err instanceof BuildError || err.code) return finish(1, `\nERROR  ${err.message}`, { built: [], buildError: err.message });
+    throw err;
   }
 }
 
-main().catch((err) => {
-  console.error(`Error: ${err.message}`);
-  process.exit(1);
-});
+process.exitCode = main(process.argv.slice(2));

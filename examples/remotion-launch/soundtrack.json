@@ -1,0 +1,18 @@
+{
+  "format": "remotion",
+  "fps": 30,
+  "durationInFrames": 495,
+  "audioDir": "public/audio",
+  "scenes": [
+    { "id": "hook", "from": 0, "duration": 120, "delay": 6, "file": "voice-hook.mp3", "voice": "Your launch film should not take three weeks." },
+    { "id": "record", "from": 105, "duration": 105, "delay": 12, "file": "voice-record.mp3", "voice": "Drop in your screen recording." },
+    { "id": "find", "from": 195, "duration": 105, "delay": 12, "file": "voice-find.mp3", "voice": "Cutroom finds the moments that matter." },
+    { "id": "edit", "from": 285, "duration": 105, "delay": 12, "file": "voice-edit.mp3", "voice": "Change a word, and the cut follows." },
+    { "id": "cta", "from": 375, "duration": 120, "delay": 15, "file": "voice-cta.mp3", "voice": "Cutroom. Ship the film with the feature." }
+  ],
+  "effects": [
+    { "file": "whoosh.mp3", "at": 105, "volume": 0.3, "describe": "soft, short whoosh for a slide" },
+    { "file": "chime.mp3", "at": 380, "volume": 0.25, "describe": "one warm chime as the logo appears" }
+  ],
+  "music": { "file": "music.mp3", "volume": 0.5, "underVoice": 0.12, "describe": "calm electronic track, steady beat, no vocals, 20 seconds" }
+}
