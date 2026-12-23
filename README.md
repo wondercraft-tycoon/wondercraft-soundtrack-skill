@@ -71,6 +71,7 @@ Setup for other apps: [docs.wondercraft.ai/mcp-server](https://docs.wondercraft.
 
 - `check` and `build` run on your machine with Node 18.3 or newer. They need no login, no API key and no network, and have no dependencies.
 - Tested on the code of 14 public Remotion launch videos. Remotion could tell us the exact length of 8 of them, and the agent's plan matched all 8.
+- The HyperFrames example was rendered with HyperFrames 0.10.66. Every sound was at its planned time, to within 0.05 seconds.
 - `check` cannot see your video. It warns when a part has no scene, but not when a scene has the wrong start.
 - Before the audio exists, `check` estimates each line from its text and says so.
 - Silence at the start or end of a file counts as part of its length.
