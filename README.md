@@ -15,7 +15,7 @@ It is a skill for coding agents, and it works with **Remotion** and **HyperFrame
 npx skills add wondercraft-tycoon/wondercraft-soundtrack-skill
 ```
 
-Then ask your agent: "Add a voiceover and music to my launch video."
+Try this first: "Check whether the last line fits my video. Use my existing files only. Don't generate audio or render anything."
 
 ## What happens
 
@@ -57,13 +57,17 @@ In both, the music gets quieter while someone speaks, and fades out at the end.
 
 ## Get the audio
 
-Use MP3 or WAV files you already have, or make them with any tool.
+**Have MP3 or WAV files?** Skip setup. Checking them with the local script is free.
 
-Your agent can also make them with the [Wondercraft MCP server](https://www.wondercraft.ai/mcp?utm_source=soundtrack_skill&utm_medium=oss_cli&utm_campaign=exp07_soundtrack_skill&ref=exp07_soundtrack_skill). This needs a paid plan and spends credits. The skill tells your agent to show you the price and wait for your yes.
+Your agent can also make them with the [Wondercraft MCP server](https://www.wondercraft.ai/mcp?utm_source=soundtrack_skill&utm_medium=oss_cli&utm_campaign=exp07_soundtrack_skill&ref=exp07_soundtrack_skill). That needs a paid plan with API access and uses credits. If you turned off price checks, the first request can spend credits immediately. Ask your agent: "Show me the estimate and wait for my yes before you make any audio."
+
+**Claude Code:** Check `/mcp` and `/plugin` first. If you have the Wondercraft plugin, it includes the server. Reuse an existing connection. Only if both the plugin and server are missing and the name `wondercraft` is free, run this in your project folder:
 
 ```bash
-claude mcp add --transport http wondercraft https://mcp.wondercraft.ai/mcp --header "X-API-KEY: $WONDERCRAFT_API_KEY"
+claude mcp add --transport http wondercraft https://mcp.wondercraft.ai/mcp
 ```
+
+Open `/mcp` in Claude Code and select Wondercraft. If it needs sign-in, choose **Authenticate**. Check the app name in your browser. If asked for a key, enter it only on the connection page at `mcp.wondercraft.ai` or `www.wondercraft.ai`. Never put it in a command, chat or project file.
 
 Setup for other apps: [docs.wondercraft.ai/mcp-server](https://docs.wondercraft.ai/mcp-server).
 
@@ -77,7 +81,7 @@ Setup for other apps: [docs.wondercraft.ai/mcp-server](https://docs.wondercraft.
 - Silence at the start or end of a file counts as part of its length.
 - Caption times are spread over each line by text length. They are not matched word by word.
 - `build` does not replace files it did not make.
-- Try it by hand: `node bin/wondercraft-soundtrack.mjs check examples/remotion-launch/soundtrack.json`. There is a HyperFrames example in `examples/hyperframes-ad/`.
-- Something broken? [Open an issue](https://github.com/wondercraft-tycoon/wondercraft-soundtrack-skill/issues) with your `soundtrack.json`.
+- From a clone of this repository, try: `node bin/wondercraft-soundtrack.mjs check examples/remotion-launch/soundtrack.json`. There is a HyperFrames example in `examples/hyperframes-ad/`.
+- Something broken? [Open an issue](https://github.com/wondercraft-tycoon/wondercraft-soundtrack-skill/issues) with a small, made-up example. Issues are public. Leave out your real script, file paths, links and keys.
 
 MIT licensed. Made by Wondercraft. Run the tests with `npm test`.
